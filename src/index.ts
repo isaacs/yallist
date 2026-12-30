@@ -63,6 +63,7 @@ export class Yallist<T = unknown> {
 
     const head = this.head
     node.list = this
+    node.prev = undefined
     node.next = head
     if (head) {
       head.prev = node
@@ -86,6 +87,7 @@ export class Yallist<T = unknown> {
 
     const tail = this.tail
     node.list = this
+    node.next = undefined
     node.prev = tail
     if (tail) {
       tail.next = node
