@@ -303,3 +303,56 @@ t.test('splice bug', t => {
   t.same(myList.toArray(), [1, 'should be second item', 2, 3])
   t.end()
 })
+
+for (const move of ['shift', 'pop']) {
+  for (const reuse of [true, false]) {
+    t.test(
+      `${move} node into ${reuse ? 'same' : 'empty'} list`,
+      t => {
+        const source = new Yallist([1, 2, 3])
+        const node = move === 'shift' ? source.head : source.tail
+        const value = source[move]()
+        const target = reuse ? source : new Yallist()
+        if (move === 'shift') {
+          target.pushNode(node)
+        } else {
+          target.unshiftNode(node)
+        }
+        const expected = reuse
+          ? move === 'shift'
+            ? [2, 3, 1]
+            : [3, 1, 2]
+          : [value]
+        t.equal(target.length, expected.length)
+        t.equal(node.list, target)
+        t.ok(
+          target.head.prev === undefined,
+          'head has no previous node',
+        )
+        t.ok(target.tail.next === undefined, 'tail has no next node')
+        for (const direction of ['next', 'prev']) {
+          const actual = []
+          let walker =
+            direction === 'next' ? target.head : target.tail
+          // Bound traversal so a stale link or cycle fails instead of hanging.
+          for (let i = 0; walker && i <= target.length; i++) {
+            actual.push(walker.value)
+            walker = walker[direction]
+          }
+          t.ok(
+            walker === undefined,
+            `${direction} traversal terminates`,
+          )
+          t.same(
+            actual,
+            direction === 'next' ? expected : [...expected].reverse(),
+          )
+        }
+        if (!reuse) {
+          t.same(source.toArray(), move === 'shift' ? [2, 3] : [1, 2])
+        }
+        t.end()
+      },
+    )
+  }
+}
